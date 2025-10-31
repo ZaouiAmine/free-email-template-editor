@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Template Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .editor-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            min-height: 100vh;
+        }
+        
+        .header {
+            padding: 20px 30px;
+            background: #252525;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: -0.3px;
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .toggle-label {
+            color: #b0b0b0;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #333;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch.active {
+            background: #00d4aa;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(24px);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: #00d4aa;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #00b894;
+        }
+        
+        .btn-secondary {
+            background: #333;
+            color: white;
+            border: 1px solid #444;
+        }
+        
+        .btn-secondary:hover {
+            background: #444;
+        }
+        
+        .btn-success {
+            background: #2ecc71;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #27ae60;
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            min-height: 0;
+        }
+        
+        .editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            min-height: 400px;
+        }
+        
+        .toolbar {
+            padding: 12px 20px;
+            background: #f9f9f9;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .toolbar-group {
+            display: flex;
+            gap: 6px;
+            padding-right: 12px;
+            border-right: 1px solid #e0e0e0;
+            align-items: center;
+        }
+        
+        .toolbar-group:last-child {
+            border-right: none;
+            padding-right: 0;
+        }
+        
+        .toolbar-btn {
+            padding: 7px 12px;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: #2a2a2a;
+            min-width: 36px;
+            height: 32px;
+        }
+        
+        .toolbar-btn strong {
+            font-weight: 700;
+        }
+        
+        .toolbar-btn em {
+            font-style: italic;
+        }
+        
+        .toolbar-btn u {
+            text-decoration: underline;
+        }
+        
+        .toolbar-btn:hover {
+            background: #f5f5f5;
+            border-color: #ccc;
+        }
+        
+        .toolbar-btn.active {
+            background: #00d4aa;
+            color: white;
+            border-color: #00d4aa;
+        }
+        
+        .toolbar-btn.active:hover {
+            background: #00b894;
+            border-color: #00b894;
+        }
+        
+        .toolbar-select {
+            padding: 7px 10px;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #2a2a2a;
+            min-width: 100px;
+            height: 32px;
+        }
+        
+        .toolbar-select:hover {
+            border-color: #00d4aa;
+        }
+        
+        .toolbar-select:focus {
+            outline: none;
+            border-color: #00d4aa;
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.1);
+        }
+        
+        .editor-wrapper {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+            background: #ffffff;
+            min-height: 300px;
+        }
+        
+        #richEditor {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.7;
+            color: #2a2a2a;
+            background: white;
+            outline: none;
+        }
+        
+        #richEditor:focus {
+            border-color: #00d4aa;
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+        
+        #richEditor h1 {
+            font-size: 32px;
+            font-weight: 300;
+            margin: 20px 0 15px 0;
+            color: #1a1a1a;
+        }
+        
+        #richEditor h2 {
+            font-size: 26px;
+            font-weight: 300;
+            margin: 18px 0 12px 0;
+            color: #1a1a1a;
+        }
+        
+        #richEditor h3 {
+            font-size: 22px;
+            font-weight: 400;
+            margin: 16px 0 10px 0;
+            color: #1a1a1a;
+        }
+        
+        #richEditor h4 {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 14px 0 8px 0;
+            color: #1a1a1a;
+        }
+        
+        #richEditor h5 {
+            font-size: 16px;
+            font-weight: 500;
+            margin: 12px 0 6px 0;
+            color: #1a1a1a;
+        }
+        
+        #richEditor h6 {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 10px 0 4px 0;
+            color: #1a1a1a;
+        }
+        
+        #richEditor p {
+            margin: 10px 0;
+        }
+        
+        #richEditor a {
+            color: #00d4aa;
+            text-decoration: none;
+            border-bottom: 1px solid #00d4aa;
+        }
+        
+        #richEditor a:hover {
+            color: #00b894;
+        }
+        
+        #richEditor strong {
+            font-weight: 600;
+        }
+        
+        #richEditor em {
+            font-style: italic;
+        }
+        
+        #richEditor u {
+            text-decoration: underline;
+        }
+        
+        .preview-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f5f5f5;
+            overflow: hidden;
+            height: 100%;
+        }
+        
+        .preview-header {
+            padding: 15px 20px;
+            background: #f9f9f9;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .preview-header h2 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2a2a2a;
+        }
+        
+        .preview-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .header-title-input-wrapper {
+            display: flex;
+            align-items: center;
+            padding-right: 10px;
+            border-right: 1px solid #e0e0e0;
+            margin-right: 10px;
+        }
+        
+        .preview-wrapper {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+            background: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .preview-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            display: block;
+        }
+        
+        .preview-mobile .preview-frame {
+            max-width: 375px;
+            margin: 0 auto;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .resizer {
+            width: 4px;
+            background: #e0e0e0;
+            cursor: col-resize;
+            transition: background 0.2s;
+        }
+        
+        .resizer:hover {
+            background: #00d4aa;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #252525;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        #brandingModal .modal-content {
+            max-width: 600px;
+        }
+        
+        .modal-content h3 {
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #2a2a2a;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #2a2a2a;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #00d4aa;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+        
+        .view-toggle {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .view-btn {
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .view-btn.active {
+            background: #00d4aa;
+            color: white;
+            border-color: #00d4aa;
+        }
+        
+        .view-btn:hover {
+            background: #f5f5f5;
+        }
+        
+        .view-btn.active:hover {
+            background: #00b894;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #00d4aa;
+        }
+        
+        .form-group input[type="file"] {
+            padding: 8px;
+        }
+        
+        .form-group input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        
+        .form-group input[type="number"]:focus {
+            outline: none;
+            border-color: #00d4aa;
+        }
+        
+        .spacing-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .spacing-section {
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .spacing-section h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #2a2a2a;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .spacing-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+        
+        .spacing-row label {
+            font-size: 12px;
+            color: #666;
+            min-width: 60px;
+            margin: 0;
+        }
+        
+        .spacing-row input {
+            flex: 1;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+        
+        .spacing-row .unit {
+            font-size: 12px;
+            color: #999;
+            min-width: 30px;
+        }
+        
+        .branding-preview {
+            margin-top: 10px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .branding-preview h4 {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .branding-preview img {
+            max-width: 200px;
+            max-height: 60px;
+            margin-bottom: 10px;
+        }
+        
+        .branding-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-wrapper label {
+            cursor: pointer;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="editor-container">
+        <div class="header">
+            <h1>Email Template Editor</h1>
+            <div class="header-controls">
+                <button class="btn btn-secondary btn-small" id="saveBtn" title="Save Template">
+                    Save
+                </button>
+                <button class="btn btn-secondary btn-small" id="loadBtn" title="Load Template">
+                    Load
+                </button>
+                <button class="btn btn-secondary btn-small" id="clearBtn">
+                    Clear
+                </button>
+                <button class="btn btn-secondary btn-small" id="copyBtn" title="Copy HTML to Clipboard">
+                    Copy HTML
+                </button>
+                <button class="btn btn-success" id="downloadBtn">
+                    Download HTML
+                </button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="toolbar">
+                    <div class="toolbar-group">
+                        <select class="toolbar-select" id="headingSelect">
+                            <option value="">Format</option>
+                            <option value="normal">Normal Text</option>
+                            <option value="h1">Heading 1</option>
+                            <option value="h2">Heading 2</option>
+                            <option value="h3">Heading 3</option>
+                            <option value="h4">Heading 4</option>
+                            <option value="h5">Heading 5</option>
+                            <option value="h6">Heading 6</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="toolbar-btn" id="boldBtn" title="Bold (Ctrl+B)">
+                            <strong>B</strong>
+                        </button>
+                        <button class="toolbar-btn" id="italicBtn" title="Italic (Ctrl+I)">
+                            <em>I</em>
+                        </button>
+                        <button class="toolbar-btn" id="underlineBtn" title="Underline (Ctrl+U)">
+                            <u>U</u>
+                        </button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="toolbar-btn" id="linkBtn" title="Insert Link (Ctrl+K)">Link</button>
+                        <button class="toolbar-btn" id="imageBtn" title="Insert Image">Image</button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="toolbar-btn" id="alignLeftBtn" title="Align Left">L</button>
+                        <button class="toolbar-btn" id="alignCenterBtn" title="Align Center">C</button>
+                        <button class="toolbar-btn" id="alignRightBtn" title="Align Right">R</button>
+                    </div>
+                    <div class="toolbar-group">
+                        <select class="toolbar-select" id="listSelect">
+                            <option value="">List</option>
+                            <option value="ul">Bullet List</option>
+                            <option value="ol">Numbered List</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-group" id="insertGroup" style="display: none;">
+                        <select class="toolbar-select" id="insertSelect" style="font-size: 12px;">
+                            <option value="">Insert</option>
+                            <option value="greeting">Greeting</option>
+                            <option value="signoff">Sign-off</option>
+                            <option value="signature">Signature</option>
+                            <optgroup label="Variables" id="variableOptGroup"></optgroup>
+                        </select>
+                    </div>
+                    <div class="toolbar-group" style="margin-left: auto;">
+                        <button class="toolbar-btn" id="brandingBtn" title="Branding Settings">Branding</button>
+                        <button class="toolbar-btn" id="spacingBtn" title="Spacing Settings">Spacing</button>
+                        <button class="toolbar-btn" id="colorBtn" title="Color Settings">Colors</button>
+                    </div>
+                </div>
+                
+                <div class="editor-wrapper">
+                    <div contenteditable="true" id="richEditor" spellcheck="true"></div>
+                </div>
+            </div>
+            
+            <div class="resizer" id="resizer"></div>
+            
+            <div class="preview-panel">
+                <div class="preview-header">
+                    <h2>Live Preview</h2>
+                    <div class="preview-actions">
+                        <div class="header-title-input-wrapper">
+                            <label for="previewHeaderTitle" style="font-size: 12px; color: #666; margin-right: 8px; white-space: nowrap;">Header Title:</label>
+                            <input type="text" id="previewHeaderTitle" placeholder="Enter header title..." style="padding: 6px 10px; border: 1px solid #d0d0d0; border-radius: 4px; font-size: 13px; min-width: 200px; max-width: 300px;">
+                        </div>
+                        <div class="view-toggle">
+                            <button class="view-btn active" data-view="desktop">Desktop</button>
+                            <button class="view-btn" data-view="mobile">Mobile</button>
+                        </div>
+                        <button class="btn btn-secondary btn-small" id="refreshPreviewBtn">
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="preview-wrapper" id="previewWrapper">
+                    <iframe class="preview-frame" id="previewFrame"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <div class="modal" id="linkModal">
+        <div class="modal-content">
+            <h3>Insert Link</h3>
+            <div class="form-group">
+                <label for="linkText">Link Text:</label>
+                <input type="text" id="linkText" placeholder="Click here">
+            </div>
+            <div class="form-group">
+                <label for="linkUrl">URL:</label>
+                <input type="url" id="linkUrl" placeholder="https://example.com">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelLinkBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmLinkBtn">Insert</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <h3>Insert Image</h3>
+            <div class="form-group">
+                <label for="imageUrl">Image URL:</label>
+                <input type="url" id="imageUrl" placeholder="https://example.com/image.png">
+            </div>
+            <div class="form-group">
+                <label>Or upload image:</label>
+                <input type="file" id="imageUpload" accept="image/*" style="margin-top: 10px;">
+            </div>
+            <div class="form-group">
+                <label for="imageAlt">Alt Text (optional):</label>
+                <input type="text" id="imageAlt" placeholder="Image description">
+            </div>
+            <div class="form-group">
+                <label for="imageWidth">Width (optional):</label>
+                <input type="number" id="imageWidth" placeholder="e.g., 600" style="width: 100%;">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelImageBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmImageBtn">Insert</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="loadTemplateModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <h3>Load Template</h3>
+            <div class="form-group">
+                <label>Saved Templates:</label>
+                <select id="templateSelect" style="width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 4px; font-size: 14px; margin-bottom: 10px;">
+                    <option value="">Select a template to load...</option>
+                </select>
+                <small style="color: #666; font-size: 12px;">Templates are saved in your browser's local storage</small>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="deleteTemplateBtn">Delete Selected</button>
+                <button class="btn btn-secondary" id="cancelLoadBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmLoadBtn">Load</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="saveTemplateModal">
+        <div class="modal-content">
+            <h3>Save Template</h3>
+            <div class="form-group">
+                <label for="templateName">Template Name:</label>
+                <input type="text" id="templateName" placeholder="My Email Template" style="width: 100%;">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelSaveBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmSaveBtn">Save</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="brandingModal">
+        <div class="modal-content" style="max-width: 600px;">
+            <h3>Branding Settings</h3>
+            
+            <div class="branding-toggle">
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="enableHeader" checked>
+                    <label for="enableHeader">Enable Header</label>
+                </div>
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="enableFooter" checked>
+                    <label for="enableFooter">Enable Footer</label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="companyName">Company Name:</label>
+                <input type="text" id="companyName" placeholder="Company Name">
+            </div>
+            
+            <div class="form-group">
+                <label for="headerTitle">Header Title (optional):</label>
+                <input type="text" id="headerTitle" placeholder="Weekly Tech Update">
+            </div>
+            
+            <div class="form-group">
+                <label for="logoUrl">Logo URL (or upload image):</label>
+                <input type="text" id="logoUrl" placeholder="https://example.com/logo.png">
+                <input type="file" id="logoUpload" accept="image/*" style="margin-top: 10px;">
+                <small style="display: block; margin-top: 5px; color: #666;">Or paste image URL above</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="footerText">Footer Text:</label>
+                <textarea id="footerText" placeholder="Partnerships @ Taubyte"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="websiteUrl">Website URL:</label>
+                <input type="url" id="websiteUrl" placeholder="https://taubyte.com">
+            </div>
+            
+            <div style="margin-top: 25px; padding-top: 25px; border-top: 1px solid #e0e0e0;">
+                <h4 style="font-size: 14px; font-weight: 600; color: #2a2a2a; margin-bottom: 15px;">Quick Insert Templates</h4>
+                <div class="form-group">
+                    <label for="greetingTemplate">Greeting:</label>
+                    <input type="text" id="greetingTemplate" placeholder="Hi {{First Name}},">
+                    <small style="display: block; margin-top: 5px; color: #666; font-size: 12px;">Use "Quick Insert" dropdown in toolbar to insert</small>
+                </div>
+                <div class="form-group">
+                    <label for="signoffTemplate">Sign-off:</label>
+                    <input type="text" id="signoffTemplate" placeholder="Have a great weekend,">
+                </div>
+                <div class="form-group">
+                    <label for="signatureName">Signature Name:</label>
+                    <input type="text" id="signatureName" placeholder="Your Name">
+                </div>
+                <div class="form-group">
+                    <label for="signatureTitle">Signature Title:</label>
+                    <input type="text" id="signatureTitle" placeholder="Your Title">
+                </div>
+            </div>
+            
+            <div style="margin-top: 25px; padding-top: 25px; border-top: 1px solid #e0e0e0;">
+                <h4 style="font-size: 14px; font-weight: 600; color: #2a2a2a; margin-bottom: 15px;">Custom Variables</h4>
+                <div class="form-group">
+                    <label for="customVariables">Custom Variables (one per line):</label>
+                    <textarea id="customVariables" placeholder="First Name&#10;Company Name&#10;Email Address" style="min-height: 60px;"></textarea>
+                    <small style="display: block; margin-top: 5px; color: #666; font-size: 12px;">Use {{Variable Name}} in your content</small>
+                </div>
+            </div>
+            
+            <div class="branding-preview" id="brandingPreview">
+                <h4>Preview</h4>
+                <div id="previewHeader"></div>
+                <div id="previewFooter" style="margin-top: 20px;"></div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelBrandingBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmBrandingBtn">Apply</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="spacingModal">
+        <div class="modal-content" style="max-width: 700px;">
+            <h3>Spacing Settings</h3>
+            <p style="margin-bottom: 20px; color: #666; font-size: 13px;">Adjust padding and spacing for email sections</p>
+            
+            <div class="spacing-controls">
+                <div class="spacing-section">
+                    <h4>Header</h4>
+                    <div class="spacing-row">
+                        <label>Top:</label>
+                        <input type="number" id="headerPaddingTop" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Bottom:</label>
+                        <input type="number" id="headerPaddingBottom" value="30" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Left:</label>
+                        <input type="number" id="headerPaddingLeft" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Right:</label>
+                        <input type="number" id="headerPaddingRight" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Content</h4>
+                    <div class="spacing-row">
+                        <label>Top:</label>
+                        <input type="number" id="contentPaddingTop" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Bottom:</label>
+                        <input type="number" id="contentPaddingBottom" value="35" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Left:</label>
+                        <input type="number" id="contentPaddingLeft" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Right:</label>
+                        <input type="number" id="contentPaddingRight" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Footer</h4>
+                    <div class="spacing-row">
+                        <label>Top:</label>
+                        <input type="number" id="footerPaddingTop" value="30" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Bottom:</label>
+                        <input type="number" id="footerPaddingBottom" value="30" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Left:</label>
+                        <input type="number" id="footerPaddingLeft" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Right:</label>
+                        <input type="number" id="footerPaddingRight" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Container</h4>
+                    <div class="spacing-row">
+                        <label>Max Width:</label>
+                        <input type="number" id="containerMaxWidth" value="600" min="300" max="1200">
+                        <span class="unit">px</span>
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Outer Padding</h4>
+                    <div class="spacing-row">
+                        <label>Top:</label>
+                        <input type="number" id="outerPaddingTop" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Bottom:</label>
+                        <input type="number" id="outerPaddingBottom" value="40" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Left:</label>
+                        <input type="number" id="outerPaddingLeft" value="20" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                    <div class="spacing-row">
+                        <label>Right:</label>
+                        <input type="number" id="outerPaddingRight" value="20" min="0" max="100">
+                        <span class="unit">px</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelSpacingBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmSpacingBtn">Apply</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="colorModal">
+        <div class="modal-content" style="max-width: 700px;">
+            <h3>Color Settings</h3>
+            <p style="margin-bottom: 20px; color: #666; font-size: 13px;">Customize the color scheme of your email template</p>
+            
+            <div class="spacing-controls">
+                <div class="spacing-section">
+                    <h4>Accent Colors</h4>
+                    <div class="spacing-row">
+                        <label>Accent Color:</label>
+                        <input type="color" id="accentColor" value="#00d4aa" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="accentColorText" value="#00d4aa" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Background Colors</h4>
+                    <div class="spacing-row">
+                        <label>Background:</label>
+                        <input type="color" id="backgroundColor" value="#f5f5f5" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="backgroundColorText" value="#f5f5f5" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                    <div class="spacing-row" style="margin-top: 12px;">
+                        <label>Container:</label>
+                        <input type="color" id="containerColor" value="#ffffff" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="containerColorText" value="#ffffff" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Text Colors</h4>
+                    <div class="spacing-row">
+                        <label>Primary Text:</label>
+                        <input type="color" id="textColor" value="#2a2a2a" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="textColorText" value="#2a2a2a" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                    <div class="spacing-row" style="margin-top: 12px;">
+                        <label>Secondary Text:</label>
+                        <input type="color" id="secondaryTextColor" value="#666666" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="secondaryTextColorText" value="#666666" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                </div>
+                
+                <div class="spacing-section">
+                    <h4>Border & Link</h4>
+                    <div class="spacing-row">
+                        <label>Border Color:</label>
+                        <input type="color" id="borderColor" value="#e0e0e0" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="borderColorText" value="#e0e0e0" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                    <div class="spacing-row" style="margin-top: 12px;">
+                        <label>Link Color:</label>
+                        <input type="color" id="linkColor" value="#00d4aa" style="width: 80px; height: 40px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer;">
+                        <input type="text" id="linkColorText" value="#00d4aa" style="flex: 1; max-width: 120px; padding: 6px 10px; font-size: 13px;">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelColorBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmColorBtn">Apply</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="downloadModal">
+        <div class="modal-content">
+            <h3>Download HTML File</h3>
+            <div class="form-group">
+                <label for="fileName">File Name:</label>
+                <input type="text" id="fileName" value="email_template.html" placeholder="email_template.html">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelDownloadBtn">Cancel</button>
+                <button class="btn btn-success" id="confirmDownloadBtn">Download</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const richEditor = document.getElementById('richEditor');
+        const previewFrame = document.getElementById('previewFrame');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const refreshPreviewBtn = document.getElementById('refreshPreviewBtn');
+        const previewHeaderTitle = document.getElementById('previewHeaderTitle');
+        const viewBtns = document.querySelectorAll('.view-btn');
+        const previewWrapper = document.getElementById('previewWrapper');
+        const resizer = document.getElementById('resizer');
+        const toast = document.getElementById('toast');
+        const downloadModal = document.getElementById('downloadModal');
+        const fileNameInput = document.getElementById('fileName');
+        const cancelDownloadBtn = document.getElementById('cancelDownloadBtn');
+        const confirmDownloadBtn = document.getElementById('confirmDownloadBtn');
+        
+        // Toolbar buttons
+        const headingSelect = document.getElementById('headingSelect');
+        const boldBtn = document.getElementById('boldBtn');
+        const italicBtn = document.getElementById('italicBtn');
+        const underlineBtn = document.getElementById('underlineBtn');
+        const linkBtn = document.getElementById('linkBtn');
+        const imageBtn = document.getElementById('imageBtn');
+        const alignLeftBtn = document.getElementById('alignLeftBtn');
+        const alignCenterBtn = document.getElementById('alignCenterBtn');
+        const alignRightBtn = document.getElementById('alignRightBtn');
+        const listSelect = document.getElementById('listSelect');
+        const brandingBtn = document.getElementById('brandingBtn');
+        const spacingBtn = document.getElementById('spacingBtn');
+        const colorBtn = document.getElementById('colorBtn');
+        const insertGroup = document.getElementById('insertGroup');
+        const insertSelect = document.getElementById('insertSelect');
+        const variableOptGroup = document.getElementById('variableOptGroup');
+        
+        // Branding modal
+        const brandingModal = document.getElementById('brandingModal');
+        const enableHeader = document.getElementById('enableHeader');
+        const enableFooter = document.getElementById('enableFooter');
+        const companyName = document.getElementById('companyName');
+        const headerTitle = document.getElementById('headerTitle');
+        const logoUrl = document.getElementById('logoUrl');
+        const logoUpload = document.getElementById('logoUpload');
+        const footerText = document.getElementById('footerText');
+        const websiteUrl = document.getElementById('websiteUrl');
+        const greetingTemplate = document.getElementById('greetingTemplate');
+        const signoffTemplate = document.getElementById('signoffTemplate');
+        const signatureName = document.getElementById('signatureName');
+        const signatureTitle = document.getElementById('signatureTitle');
+        const customVariables = document.getElementById('customVariables');
+        const cancelBrandingBtn = document.getElementById('cancelBrandingBtn');
+        const confirmBrandingBtn = document.getElementById('confirmBrandingBtn');
+        const brandingPreview = document.getElementById('brandingPreview');
+        
+        // Branding settings
+        let brandingSettings = {
+            enableHeader: true,
+            enableFooter: true,
+            companyName: '',
+            headerTitle: '',
+            logoUrl: '',
+            footerText: '',
+            websiteUrl: '',
+            greeting: '',
+            signoff: '',
+            signatureName: '',
+            signatureTitle: '',
+            customVariables: []
+        };
+        
+        // Spacing settings
+        let spacingSettings = {
+            headerPaddingTop: 40,
+            headerPaddingBottom: 30,
+            headerPaddingLeft: 40,
+            headerPaddingRight: 40,
+            contentPaddingTop: 40,
+            contentPaddingBottom: 35,
+            contentPaddingLeft: 40,
+            contentPaddingRight: 40,
+            footerPaddingTop: 30,
+            footerPaddingBottom: 30,
+            footerPaddingLeft: 40,
+            footerPaddingRight: 40,
+            containerMaxWidth: 600,
+            outerPaddingTop: 40,
+            outerPaddingBottom: 40,
+            outerPaddingLeft: 20,
+            outerPaddingRight: 20
+        };
+        
+        // Color settings
+        let colorSettings = {
+            accentColor: '#00d4aa',
+            backgroundColor: '#f5f5f5',
+            containerColor: '#ffffff',
+            textColor: '#2a2a2a',
+            secondaryTextColor: '#666666',
+            borderColor: '#e0e0e0',
+            linkColor: '#00d4aa'
+        };
+        
+        // Spacing modal
+        const spacingModal = document.getElementById('spacingModal');
+        const headerPaddingTop = document.getElementById('headerPaddingTop');
+        const headerPaddingBottom = document.getElementById('headerPaddingBottom');
+        const headerPaddingLeft = document.getElementById('headerPaddingLeft');
+        const headerPaddingRight = document.getElementById('headerPaddingRight');
+        const contentPaddingTop = document.getElementById('contentPaddingTop');
+        const contentPaddingBottom = document.getElementById('contentPaddingBottom');
+        const contentPaddingLeft = document.getElementById('contentPaddingLeft');
+        const contentPaddingRight = document.getElementById('contentPaddingRight');
+        const footerPaddingTop = document.getElementById('footerPaddingTop');
+        const footerPaddingBottom = document.getElementById('footerPaddingBottom');
+        const footerPaddingLeft = document.getElementById('footerPaddingLeft');
+        const footerPaddingRight = document.getElementById('footerPaddingRight');
+        const containerMaxWidth = document.getElementById('containerMaxWidth');
+        const outerPadding = document.getElementById('outerPadding');
+        const cancelSpacingBtn = document.getElementById('cancelSpacingBtn');
+        const confirmSpacingBtn = document.getElementById('confirmSpacingBtn');
+        
+        // Color modal
+        const colorModal = document.getElementById('colorModal');
+        const accentColor = document.getElementById('accentColor');
+        const accentColorText = document.getElementById('accentColorText');
+        const backgroundColor = document.getElementById('backgroundColor');
+        const backgroundColorText = document.getElementById('backgroundColorText');
+        const containerColor = document.getElementById('containerColor');
+        const containerColorText = document.getElementById('containerColorText');
+        const textColor = document.getElementById('textColor');
+        const textColorText = document.getElementById('textColorText');
+        const secondaryTextColor = document.getElementById('secondaryTextColor');
+        const secondaryTextColorText = document.getElementById('secondaryTextColorText');
+        const borderColor = document.getElementById('borderColor');
+        const borderColorText = document.getElementById('borderColorText');
+        const linkColor = document.getElementById('linkColor');
+        const linkColorText = document.getElementById('linkColorText');
+        const cancelColorBtn = document.getElementById('cancelColorBtn');
+        const confirmColorBtn = document.getElementById('confirmColorBtn');
+        
+        // Link modal
+        const linkModal = document.getElementById('linkModal');
+        const linkTextInput = document.getElementById('linkText');
+        const linkUrlInput = document.getElementById('linkUrl');
+        const cancelLinkBtn = document.getElementById('cancelLinkBtn');
+        const confirmLinkBtn = document.getElementById('confirmLinkBtn');
+        
+        // Image modal
+        const imageModal = document.getElementById('imageModal');
+        const imageUrl = document.getElementById('imageUrl');
+        const imageUpload = document.getElementById('imageUpload');
+        const imageAlt = document.getElementById('imageAlt');
+        const imageWidth = document.getElementById('imageWidth');
+        const cancelImageBtn = document.getElementById('cancelImageBtn');
+        const confirmImageBtn = document.getElementById('confirmImageBtn');
+        
+        // Save/Load modals
+        const saveTemplateModal = document.getElementById('saveTemplateModal');
+        const loadTemplateModal = document.getElementById('loadTemplateModal');
+        const templateName = document.getElementById('templateName');
+        const templateSelect = document.getElementById('templateSelect');
+        const cancelSaveBtn = document.getElementById('cancelSaveBtn');
+        const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+        const cancelLoadBtn = document.getElementById('cancelLoadBtn');
+        const confirmLoadBtn = document.getElementById('confirmLoadBtn');
+        const deleteTemplateBtn = document.getElementById('deleteTemplateBtn');
+        
+        let currentView = 'desktop';
+        let isResizing = false;
+        
+        // Update preview
+        function updatePreview() {
+            const content = richEditor.innerHTML;
+            const html = generateEmailHTML(content);
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            previewFrame.src = url;
+            
+            // Set iframe to always use full wrapper height
+            previewFrame.onload = function() {
+                const wrapperHeight = previewWrapper.clientHeight - 40; // Account for padding
+                previewFrame.style.height = wrapperHeight + 'px';
+            };
+        }
+        
+        // Generate email HTML from rich text content
+        // Note: Email will auto-adapt to user's system dark/light preference
+        function generateEmailHTML(content) {
+            const accentColor = colorSettings.accentColor;
+            
+            let headerHTML = '';
+            if (brandingSettings.enableHeader) {
+                headerHTML = `
+                    <tr>
+                        <td style="padding: ${spacingSettings.headerPaddingTop}px ${spacingSettings.headerPaddingRight}px ${spacingSettings.headerPaddingBottom}px ${spacingSettings.headerPaddingLeft}px; border-bottom: 1px solid ${colorSettings.borderColor};">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td>
+                                        ${brandingSettings.logoUrl ? `
+                                        <img src="${brandingSettings.logoUrl}" alt="${brandingSettings.companyName}" style="max-width: 200px; max-height: 60px; margin-bottom: 15px; display: block;">
+                                        ` : ''}
+                                        <div style="font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${accentColor}; font-weight: 600; margin-bottom: ${brandingSettings.headerTitle ? '8px' : '0'};">${brandingSettings.companyName}</div>
+                                        ${brandingSettings.headerTitle ? `<div class="email-header-title" style="font-size: 24px; font-weight: 300; color: ${colorSettings.textColor}; letter-spacing: -0.5px; line-height: 1.2;">${brandingSettings.headerTitle}</div>` : ''}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>`;
+            }
+            
+            let footerHTML = '';
+            if (brandingSettings.enableFooter) {
+                footerHTML = `
+                    <tr>
+                        <td style="padding: ${spacingSettings.footerPaddingTop}px ${spacingSettings.footerPaddingRight}px ${spacingSettings.footerPaddingBottom}px ${spacingSettings.footerPaddingLeft}px; border-top: 1px solid ${colorSettings.borderColor}; background-color: ${colorSettings.backgroundColor};" class="email-footer">
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td style="text-align: center;">
+                                        ${brandingSettings.logoUrl ? `
+                                        <img src="${brandingSettings.logoUrl}" alt="${brandingSettings.companyName}" style="max-width: 150px; max-height: 45px; margin-bottom: 15px; display: inline-block;">
+                                        ` : ''}
+                                        <p class="email-text-secondary" style="margin: 0; font-size: 11px; color: ${colorSettings.secondaryTextColor}; letter-spacing: 0.5px; ${brandingSettings.logoUrl ? '' : `color: ${accentColor}; font-weight: 600;`}">
+                                            ${brandingSettings.companyName}
+                                        </p>
+                                        ${brandingSettings.footerText ? `
+                                        <p class="email-text-secondary" style="margin: 10px 0 0 0; font-size: 12px; color: ${colorSettings.secondaryTextColor};">
+                                            ${brandingSettings.footerText}
+                                        </p>
+                                        ` : ''}
+                                        ${brandingSettings.websiteUrl ? `
+                                        <p style="margin: 10px 0 0 0; font-size: 12px;">
+                                            <a href="${brandingSettings.websiteUrl}" style="color: ${colorSettings.linkColor}; text-decoration: none; border-bottom: 1px solid ${colorSettings.linkColor};">${brandingSettings.websiteUrl.replace(/^https?:\/\//, '')}</a>
+                                        </p>
+                                        ` : ''}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>`;
+            }
+            
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>Email Template</title>
+    <style type="text/css">
+        /* Dark mode support for email clients */
+        @media (prefers-color-scheme: dark) {
+            .email-wrapper { background-color: #1a1a1a !important; }
+            .email-container { background-color: #252525 !important; border-color: #333333 !important; }
+            .email-text { color: #e0e0e0 !important; }
+            .email-text-secondary { color: #b0b0b0 !important; }
+            .email-header-title { color: #ffffff !important; }
+            .email-footer { background-color: #1a1a1a !important; border-top-color: #333333 !important; }
+        }
+        
+        @media (prefers-color-scheme: light) {
+            .email-wrapper { background-color: ${colorSettings.backgroundColor} !important; }
+            .email-container { background-color: ${colorSettings.containerColor} !important; border-color: ${colorSettings.borderColor} !important; }
+            .email-text { color: ${colorSettings.textColor} !important; }
+            .email-text-secondary { color: ${colorSettings.secondaryTextColor} !important; }
+            .email-header-title { color: ${colorSettings.textColor} !important; }
+        }
+        
+        /* Fallback for clients that don't support media queries */
+        .email-wrapper { background-color: ${colorSettings.backgroundColor}; min-height: 100vh; width: 100%; }
+        .email-container { background-color: ${colorSettings.containerColor}; border-color: ${colorSettings.borderColor}; }
+        .email-text { color: ${colorSettings.textColor}; }
+        .email-text-secondary { color: ${colorSettings.secondaryTextColor}; }
+        .email-header-title { color: ${colorSettings.textColor}; }
+        html, body { min-height: 100vh; width: 100%; }
+        a { color: ${colorSettings.linkColor}; }
+    </style>
+    <!--[if mso]>
+    <style type="text/css">
+        body, table, td {font-family: Arial, sans-serif !important;}
+        .email-wrapper { background-color: ${colorSettings.backgroundColor} !important; }
+        .email-container { background-color: ${colorSettings.containerColor} !important; border-color: ${colorSettings.borderColor} !important; }
+        .email-text { color: ${colorSettings.textColor} !important; }
+        .email-text-secondary { color: ${colorSettings.secondaryTextColor} !important; }
+    </style>
+    <![endif]-->
+</head>
+<body style="margin: 0; padding: 0; background-color: ${colorSettings.backgroundColor}; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; line-height: 1.6; color: ${colorSettings.textColor}; min-height: 100vh;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="email-wrapper" style="background-color: ${colorSettings.backgroundColor}; min-height: 100vh; width: 100%;">
+        <tr>
+            <td align="center" style="padding: ${spacingSettings.outerPaddingTop}px ${spacingSettings.outerPaddingRight}px ${spacingSettings.outerPaddingBottom}px ${spacingSettings.outerPaddingLeft}px; min-height: 100vh;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="email-container" style="max-width: ${spacingSettings.containerMaxWidth}px; margin: 0 auto; background-color: ${colorSettings.containerColor}; border: 1px solid ${colorSettings.borderColor};">
+                    ${headerHTML}
+                    <tr>
+                        <td class="email-text" style="padding: ${spacingSettings.contentPaddingTop}px ${spacingSettings.contentPaddingRight}px ${spacingSettings.contentPaddingBottom}px ${spacingSettings.contentPaddingLeft}px; color: ${colorSettings.textColor}; font-size: 14px; line-height: 1.7; word-wrap: break-word;">
+${content}
+                        </td>
+                    </tr>
+                    ${footerHTML}
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>`;
+        }
+        
+        // Debounce function
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // Debounced preview update
+        const debouncedUpdatePreview = debounce(updatePreview, 300);
+        
+        // Save state for undo/redo
+        function saveState() {
+            const currentState = richEditor.innerHTML;
+            if (undoStack.length === 0 || undoStack[undoStack.length - 1] !== currentState) {
+                undoStack.push(currentState);
+                if (undoStack.length > MAX_UNDO_STEPS) {
+                    undoStack.shift();
+                }
+                redoStack = []; // Clear redo stack on new action
+            }
+        }
+        
+        // Editor input listener
+        richEditor.addEventListener('input', () => {
+            saveState();
+            debouncedUpdatePreview();
+            updateToolbarState();
+        });
+        
+        // Selection change listener
+        document.addEventListener('selectionchange', () => {
+            if (document.activeElement === richEditor) {
+                updateToolbarState();
+            }
+        });
+        
+        // Undo/Redo keyboard shortcuts
+        richEditor.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                undo();
+            } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+                e.preventDefault();
+                redo();
+            }
+        });
+        
+        function undo() {
+            if (undoStack.length > 1) {
+                const currentState = undoStack.pop();
+                redoStack.push(currentState);
+                richEditor.innerHTML = undoStack[undoStack.length - 1];
+                updatePreview();
+            }
+        }
+        
+        function redo() {
+            if (redoStack.length > 0) {
+                const state = redoStack.pop();
+                undoStack.push(state);
+                richEditor.innerHTML = state;
+                updatePreview();
+            }
+        }
+        
+        // Update toolbar button states
+        function updateToolbarState() {
+            boldBtn.classList.toggle('active', document.queryCommandState('bold'));
+            italicBtn.classList.toggle('active', document.queryCommandState('italic'));
+            underlineBtn.classList.toggle('active', document.queryCommandState('underline'));
+            alignLeftBtn.classList.toggle('active', document.queryCommandState('justifyLeft') || (!document.queryCommandState('justifyCenter') && !document.queryCommandState('justifyRight')));
+            alignCenterBtn.classList.toggle('active', document.queryCommandState('justifyCenter'));
+            alignRightBtn.classList.toggle('active', document.queryCommandState('justifyRight'));
+        }
+        
+        // Heading select
+        headingSelect.addEventListener('change', () => {
+            const heading = headingSelect.value;
+            
+            if (heading === 'normal') {
+                // Convert headings to normal paragraph
+                const selection = window.getSelection();
+                if (selection.rangeCount > 0) {
+                    const range = selection.getRangeAt(0);
+                    
+                    // Get the node that contains the selection
+                    let node = range.commonAncestorContainer;
+                    
+                    // If it's a text node, get its parent element
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        node = node.parentElement;
+                    }
+                    
+                    // Check if the node itself is a heading
+                    const headingTags = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
+                    if (node && headingTags.includes(node.tagName)) {
+                        // Create a new paragraph element
+                        const p = document.createElement('p');
+                        
+                        // Clone all children
+                        while (node.firstChild) {
+                            p.appendChild(node.firstChild);
+                        }
+                        
+                        // Replace the heading with paragraph
+                        node.parentNode.replaceChild(p, node);
+                        
+                        // Update selection to the new paragraph
+                        selection.removeAllRanges();
+                        const newRange = document.createRange();
+                        newRange.selectNodeContents(p);
+                        selection.addRange(newRange);
+                    } else if (node && node.closest) {
+                        // Check if any parent is a heading
+                        const headingParent = node.closest('h1, h2, h3, h4, h5, h6');
+                        if (headingParent) {
+                            const p = document.createElement('p');
+                            while (headingParent.firstChild) {
+                                p.appendChild(headingParent.firstChild);
+                            }
+                            headingParent.parentNode.replaceChild(p, headingParent);
+                            
+                            selection.removeAllRanges();
+                            const newRange = document.createRange();
+                            newRange.selectNodeContents(p);
+                            selection.addRange(newRange);
+                        } else {
+                            // Fallback: use formatBlock command
+                            document.execCommand('formatBlock', false, 'p');
+                        }
+                    } else {
+                        // Fallback: use formatBlock command
+                        document.execCommand('formatBlock', false, 'p');
+                    }
+                } else {
+                    // No selection, just format block
+                    document.execCommand('formatBlock', false, 'p');
+                }
+            } else if (heading && heading.startsWith('h')) {
+                // Apply heading format
+                document.execCommand('formatBlock', false, heading);
+            }
+            
+            // Reset to default (empty/none)
+            headingSelect.value = '';
+            richEditor.focus();
+            if (heading === 'normal' || (heading && heading.startsWith('h'))) {
+                saveState();
+            }
+            updatePreview();
+        });
+        
+        // Bold
+        boldBtn.addEventListener('click', () => {
+            saveState();
+            document.execCommand('bold', false, null);
+            updateToolbarState();
+            updatePreview();
+        });
+        
+        // Italic
+        italicBtn.addEventListener('click', () => {
+            saveState();
+            document.execCommand('italic', false, null);
+            updateToolbarState();
+            updatePreview();
+        });
+        
+        // Underline
+        underlineBtn.addEventListener('click', () => {
+            saveState();
+            document.execCommand('underline', false, null);
+            updateToolbarState();
+            updatePreview();
+        });
+        
+        // Link
+        linkBtn.addEventListener('click', () => {
+            const selection = window.getSelection().toString();
+            linkTextInput.value = selection || '';
+            linkUrlInput.value = '';
+            linkModal.classList.add('show');
+            linkUrlInput.focus();
+        });
+        
+        confirmLinkBtn.addEventListener('click', () => {
+            const text = linkTextInput.value || linkUrlInput.value;
+            const url = linkUrlInput.value;
+            
+            if (url) {
+                const selection = window.getSelection();
+                if (selection.rangeCount > 0) {
+                    const range = selection.getRangeAt(0);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.textContent = text;
+                    link.style.color = colorSettings.linkColor;
+                    link.style.textDecoration = 'none';
+                    link.style.borderBottom = `1px solid ${colorSettings.linkColor}`;
+                    range.deleteContents();
+                    range.insertNode(link);
+                    saveState();
+                    updatePreview();
+                } else {
+                    document.execCommand('createLink', false, url);
+                    saveState();
+                    updatePreview();
+                }
+            }
+            
+            linkModal.classList.remove('show');
+        });
+        
+        cancelLinkBtn.addEventListener('click', () => {
+            linkModal.classList.remove('show');
+        });
+        
+        // Image button
+        imageBtn.addEventListener('click', () => {
+            imageUrl.value = '';
+            imageAlt.value = '';
+            imageWidth.value = '';
+            imageUpload.value = '';
+            imageModal.classList.add('show');
+            imageUrl.focus();
+        });
+        
+        // Image upload handler
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    imageUrl.value = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        confirmImageBtn.addEventListener('click', () => {
+            const url = imageUrl.value;
+            const alt = imageAlt.value || '';
+            const width = imageWidth.value;
+            
+            if (url) {
+                saveState();
+                const selection = window.getSelection();
+                if (selection.rangeCount > 0 && document.activeElement === richEditor) {
+                    const range = selection.getRangeAt(0);
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = alt;
+                    if (width) {
+                        img.style.width = width + 'px';
+                        img.style.maxWidth = '100%';
+                        img.style.height = 'auto';
+                    } else {
+                        img.style.maxWidth = '100%';
+                        img.style.height = 'auto';
+                    }
+                    range.deleteContents();
+                    range.insertNode(img);
+                    range.setStartAfter(img);
+                    range.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                } else {
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = alt;
+                    if (width) {
+                        img.style.width = width + 'px';
+                        img.style.maxWidth = '100%';
+                        img.style.height = 'auto';
+                    } else {
+                        img.style.maxWidth = '100%';
+                        img.style.height = 'auto';
+                    }
+                    const p = document.createElement('p');
+                    p.appendChild(img);
+                    richEditor.appendChild(p);
+                }
+                updatePreview();
+            }
+            imageModal.classList.remove('show');
+        });
+        
+        cancelImageBtn.addEventListener('click', () => {
+            imageModal.classList.remove('show');
+        });
+        
+        // Text alignment buttons
+        alignLeftBtn.addEventListener('click', () => {
+            saveState();
+            document.execCommand('justifyLeft', false, null);
+            updateToolbarState();
+            updatePreview();
+        });
+        
+        alignCenterBtn.addEventListener('click', () => {
+            saveState();
+            document.execCommand('justifyCenter', false, null);
+            updateToolbarState();
+            updatePreview();
+        });
+        
+        alignRightBtn.addEventListener('click', () => {
+            saveState();
+            document.execCommand('justifyRight', false, null);
+            updateToolbarState();
+            updatePreview();
+        });
+        
+        // List select
+        listSelect.addEventListener('change', () => {
+            const listType = listSelect.value;
+            if (listType === 'ul') {
+                saveState();
+                document.execCommand('insertUnorderedList', false, null);
+            } else if (listType === 'ol') {
+                saveState();
+                document.execCommand('insertOrderedList', false, null);
+            }
+            listSelect.value = '';
+            updatePreview();
+        });
+        
+        // Branding button
+        brandingBtn.addEventListener('click', () => {
+            // Load current settings
+            enableHeader.checked = brandingSettings.enableHeader;
+            enableFooter.checked = brandingSettings.enableFooter;
+            companyName.value = brandingSettings.companyName;
+            headerTitle.value = brandingSettings.headerTitle;
+            logoUrl.value = brandingSettings.logoUrl;
+            footerText.value = brandingSettings.footerText;
+            websiteUrl.value = brandingSettings.websiteUrl;
+            greetingTemplate.value = brandingSettings.greeting;
+            signoffTemplate.value = brandingSettings.signoff;
+            signatureName.value = brandingSettings.signatureName;
+            signatureTitle.value = brandingSettings.signatureTitle;
+            customVariables.value = brandingSettings.customVariables.join('\n');
+            previewHeaderTitle.value = brandingSettings.headerTitle;
+            updateBrandingPreview();
+            brandingModal.classList.add('show');
+        });
+        
+        // Logo upload handler
+        logoUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    logoUrl.value = event.target.result;
+                    updateBrandingPreview();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Update branding preview
+        function updateBrandingPreview() {
+            const previewHeader = document.getElementById('previewHeader');
+            const previewFooter = document.getElementById('previewFooter');
+            
+            if (enableHeader.checked) {
+                previewHeader.innerHTML = `
+                    <div style="padding: 15px; background: ${colorSettings.containerColor}; border: 1px solid ${colorSettings.borderColor}; border-radius: 4px;">
+                        ${logoUrl.value ? `<img src="${logoUrl.value}" alt="${companyName.value}" style="max-width: 150px; max-height: 45px; margin-bottom: 10px; display: block;">` : ''}
+                        <div style="font-size: 10px; letter-spacing: 1px; color: ${colorSettings.accentColor}; font-weight: 600; margin-bottom: 5px;">${companyName.value}</div>
+                        ${headerTitle.value ? `<div style="font-size: 16px; color: ${colorSettings.textColor};">${headerTitle.value}</div>` : ''}
+                    </div>
+                `;
+            } else {
+                previewHeader.innerHTML = '<div style="color: #999; font-size: 12px;">Header disabled</div>';
+            }
+            
+            if (enableFooter.checked) {
+                previewFooter.innerHTML = `
+                    <div style="padding: 15px; background: ${colorSettings.backgroundColor}; border: 1px solid ${colorSettings.borderColor}; border-radius: 4px; text-align: center;">
+                        ${logoUrl.value ? `<img src="${logoUrl.value}" alt="${companyName.value}" style="max-width: 120px; max-height: 35px; margin-bottom: 10px; display: inline-block;">` : ''}
+                        <div style="font-size: 10px; color: ${colorSettings.secondaryTextColor}; margin-bottom: 5px;">${companyName.value}</div>
+                        ${footerText.value ? `<div style="font-size: 11px; color: ${colorSettings.secondaryTextColor}; margin-top: 5px;">${footerText.value}</div>` : ''}
+                        ${websiteUrl.value ? `<div style="font-size: 11px; margin-top: 5px;"><a href="${websiteUrl.value}" style="color: ${colorSettings.linkColor};">${websiteUrl.value.replace(/^https?:\/\//, '')}</a></div>` : ''}
+                    </div>
+                `;
+            } else {
+                previewFooter.innerHTML = '<div style="color: #999; font-size: 12px;">Footer disabled</div>';
+            }
+        }
+        
+        // Update preview on branding inputs change
+        [enableHeader, enableFooter, companyName, headerTitle, logoUrl, footerText, websiteUrl].forEach(input => {
+            input.addEventListener('input', updateBrandingPreview);
+            input.addEventListener('change', updateBrandingPreview);
+        });
+        
+        // Confirm branding
+        confirmBrandingBtn.addEventListener('click', () => {
+            // Parse custom variables
+            const vars = customVariables.value.split('\n')
+                .map(v => v.trim())
+                .filter(v => v.length > 0);
+            
+            brandingSettings = {
+                enableHeader: enableHeader.checked,
+                enableFooter: enableFooter.checked,
+                companyName: companyName.value || '',
+                headerTitle: headerTitle.value || '',
+                logoUrl: logoUrl.value || '',
+                footerText: footerText.value || '',
+                websiteUrl: websiteUrl.value || '',
+                greeting: greetingTemplate.value || '',
+                signoff: signoffTemplate.value || '',
+                signatureName: signatureName.value || '',
+                signatureTitle: signatureTitle.value || '',
+                customVariables: vars
+            };
+            
+            // Sync preview header title input
+            previewHeaderTitle.value = brandingSettings.headerTitle;
+            
+            // Update variable dropdown
+            updateVariableDropdown();
+            
+            brandingModal.classList.remove('show');
+            updatePreview();
+            showToast('Branding settings applied!');
+        });
+        
+        // Update variable dropdown
+        function updateVariableDropdown() {
+            // Clear variable options
+            while (variableOptGroup.children.length > 0) {
+                variableOptGroup.removeChild(variableOptGroup.firstChild);
+            }
+            
+            // Add default variables
+            const defaultVars = ['First Name', 'Last Name', 'Email', 'Company Name'];
+            const allVars = [...defaultVars, ...brandingSettings.customVariables];
+            
+            allVars.forEach(varName => {
+                const option = document.createElement('option');
+                option.value = 'var_' + varName;
+                option.textContent = varName;
+                variableOptGroup.appendChild(option);
+            });
+            
+            // Show insert group if we have variables or templates
+            if (allVars.length > 0) {
+                insertGroup.style.display = 'block';
+            }
+        }
+        
+        // Insert select handler (greeting, signoff, signature, variables)
+        insertSelect.addEventListener('change', () => {
+            const selected = insertSelect.value;
+            if (selected === 'greeting') {
+                insertText(brandingSettings.greeting + '\n\n');
+            } else if (selected === 'signoff') {
+                insertText('\n\n' + brandingSettings.signoff + '\n');
+            } else if (selected === 'signature') {
+                const signature = brandingSettings.signatureName + (brandingSettings.signatureTitle ? '\n' + brandingSettings.signatureTitle : '');
+                insertText('\n\n' + signature);
+            } else if (selected && selected.startsWith('var_')) {
+                const varName = selected.replace('var_', '');
+                insertVariable(varName);
+            }
+            insertSelect.value = '';
+            updatePreview();
+        });
+        
+        // Helper function to insert text at cursor
+        function insertText(text) {
+            richEditor.focus();
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0 && document.activeElement === richEditor) {
+                const range = selection.getRangeAt(0);
+                const p = document.createElement('p');
+                p.innerHTML = text.replace(/\n/g, '<br>');
+                range.deleteContents();
+                range.insertNode(p);
+                range.setStartAfter(p);
+                range.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            } else {
+                // If no selection, append to end
+                const p = document.createElement('p');
+                p.innerHTML = text.replace(/\n/g, '<br>');
+                richEditor.appendChild(p);
+                // Move cursor to end
+                const newRange = document.createRange();
+                newRange.selectNodeContents(p);
+                newRange.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(newRange);
+            }
+            richEditor.focus();
+        }
+        
+        // Helper function to insert variables into editor
+        function insertVariable(variableName) {
+            saveState();
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0);
+                const variable = `{{${variableName}}}`;
+                range.deleteContents();
+                range.insertNode(document.createTextNode(variable));
+                range.collapse(false);
+                updatePreview();
+            }
+        }
+        
+        // Helper function to replace variables in content
+        function replaceVariables(content, data) {
+            let result = content;
+            for (const [key, value] of Object.entries(data)) {
+                const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'gi');
+                result = result.replace(regex, value);
+            }
+            return result;
+        }
+        
+        cancelBrandingBtn.addEventListener('click', () => {
+            brandingModal.classList.remove('show');
+        });
+        
+        // Spacing button
+        spacingBtn.addEventListener('click', () => {
+            // Load current settings
+            headerPaddingTop.value = spacingSettings.headerPaddingTop;
+            headerPaddingBottom.value = spacingSettings.headerPaddingBottom;
+            headerPaddingLeft.value = spacingSettings.headerPaddingLeft;
+            headerPaddingRight.value = spacingSettings.headerPaddingRight;
+            contentPaddingTop.value = spacingSettings.contentPaddingTop;
+            contentPaddingBottom.value = spacingSettings.contentPaddingBottom;
+            contentPaddingLeft.value = spacingSettings.contentPaddingLeft;
+            contentPaddingRight.value = spacingSettings.contentPaddingRight;
+            footerPaddingTop.value = spacingSettings.footerPaddingTop;
+            footerPaddingBottom.value = spacingSettings.footerPaddingBottom;
+            footerPaddingLeft.value = spacingSettings.footerPaddingLeft;
+            footerPaddingRight.value = spacingSettings.footerPaddingRight;
+            containerMaxWidth.value = spacingSettings.containerMaxWidth;
+            outerPaddingTop.value = spacingSettings.outerPaddingTop;
+            outerPaddingBottom.value = spacingSettings.outerPaddingBottom;
+            outerPaddingLeft.value = spacingSettings.outerPaddingLeft;
+            outerPaddingRight.value = spacingSettings.outerPaddingRight;
+            spacingModal.classList.add('show');
+        });
+        
+        // Confirm spacing
+        confirmSpacingBtn.addEventListener('click', () => {
+            spacingSettings = {
+                headerPaddingTop: parseInt(headerPaddingTop.value) || 40,
+                headerPaddingBottom: parseInt(headerPaddingBottom.value) || 30,
+                headerPaddingLeft: parseInt(headerPaddingLeft.value) || 40,
+                headerPaddingRight: parseInt(headerPaddingRight.value) || 40,
+                contentPaddingTop: parseInt(contentPaddingTop.value) || 40,
+                contentPaddingBottom: parseInt(contentPaddingBottom.value) || 35,
+                contentPaddingLeft: parseInt(contentPaddingLeft.value) || 40,
+                contentPaddingRight: parseInt(contentPaddingRight.value) || 40,
+                footerPaddingTop: parseInt(footerPaddingTop.value) || 30,
+                footerPaddingBottom: parseInt(footerPaddingBottom.value) || 30,
+                footerPaddingLeft: parseInt(footerPaddingLeft.value) || 40,
+                footerPaddingRight: parseInt(footerPaddingRight.value) || 40,
+                containerMaxWidth: parseInt(containerMaxWidth.value) || 600,
+                outerPaddingTop: parseInt(outerPaddingTop.value) || 40,
+                outerPaddingBottom: parseInt(outerPaddingBottom.value) || 40,
+                outerPaddingLeft: parseInt(outerPaddingLeft.value) || 20,
+                outerPaddingRight: parseInt(outerPaddingRight.value) || 20
+            };
+            spacingModal.classList.remove('show');
+            updatePreview();
+            showToast('Spacing settings applied!');
+        });
+        
+        cancelSpacingBtn.addEventListener('click', () => {
+            spacingModal.classList.remove('show');
+        });
+        
+        // Color button
+        colorBtn.addEventListener('click', () => {
+            // Load current settings
+            accentColor.value = colorSettings.accentColor;
+            accentColorText.value = colorSettings.accentColor;
+            backgroundColor.value = colorSettings.backgroundColor;
+            backgroundColorText.value = colorSettings.backgroundColor;
+            containerColor.value = colorSettings.containerColor;
+            containerColorText.value = colorSettings.containerColor;
+            textColor.value = colorSettings.textColor;
+            textColorText.value = colorSettings.textColor;
+            secondaryTextColor.value = colorSettings.secondaryTextColor;
+            secondaryTextColorText.value = colorSettings.secondaryTextColor;
+            borderColor.value = colorSettings.borderColor;
+            borderColorText.value = colorSettings.borderColor;
+            linkColor.value = colorSettings.linkColor;
+            linkColorText.value = colorSettings.linkColor;
+            colorModal.classList.add('show');
+        });
+        
+        // Sync color pickers with text inputs
+        [accentColor, backgroundColor, containerColor, textColor, secondaryTextColor, borderColor, linkColor].forEach((picker, index) => {
+            const textInputs = [accentColorText, backgroundColorText, containerColorText, textColorText, secondaryTextColorText, borderColorText, linkColorText];
+            picker.addEventListener('input', () => {
+                textInputs[index].value = picker.value;
+            });
+            textInputs[index].addEventListener('input', () => {
+                const value = textInputs[index].value;
+                if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+                    picker.value = value;
+                }
+            });
+        });
+        
+        // Confirm color
+        confirmColorBtn.addEventListener('click', () => {
+            colorSettings = {
+                accentColor: accentColor.value,
+                backgroundColor: backgroundColor.value,
+                containerColor: containerColor.value,
+                textColor: textColor.value,
+                secondaryTextColor: secondaryTextColor.value,
+                borderColor: borderColor.value,
+                linkColor: linkColor.value
+            };
+            colorModal.classList.remove('show');
+            updatePreview();
+            showToast('Color settings applied!');
+        });
+        
+        cancelColorBtn.addEventListener('click', () => {
+            colorModal.classList.remove('show');
+        });
+        
+        // Keyboard shortcuts (excluding undo/redo which is handled above)
+        richEditor.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'b') {
+                    e.preventDefault();
+                    saveState();
+                    document.execCommand('bold', false, null);
+                    updateToolbarState();
+                    updatePreview();
+                } else if (e.key === 'i') {
+                    e.preventDefault();
+                    saveState();
+                    document.execCommand('italic', false, null);
+                    updateToolbarState();
+                    updatePreview();
+                } else if (e.key === 'u') {
+                    e.preventDefault();
+                    saveState();
+                    document.execCommand('underline', false, null);
+                    updateToolbarState();
+                    updatePreview();
+                } else if (e.key === 'k') {
+                    e.preventDefault();
+                    linkBtn.click();
+                }
+            }
+        });
+        
+        
+        
+        // View mode toggle
+        viewBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                viewBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentView = btn.dataset.view;
+                
+                if (currentView === 'mobile') {
+                    previewWrapper.classList.add('preview-mobile');
+                } else {
+                    previewWrapper.classList.remove('preview-mobile');
+                }
+            });
+        });
+        
+        // Clear editor
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear the editor?')) {
+                richEditor.innerHTML = '';
+                updatePreview();
+            }
+        });
+        
+        // Refresh preview
+        refreshPreviewBtn.addEventListener('click', () => {
+            updatePreview();
+            showToast('Preview refreshed!');
+        });
+        
+        // Preview header title input - sync with branding settings and update preview
+        previewHeaderTitle.addEventListener('input', () => {
+            brandingSettings.headerTitle = previewHeaderTitle.value;
+            updatePreview();
+            // Also update the branding modal if it's open
+            const headerTitleInput = document.getElementById('headerTitle');
+            if (headerTitleInput) {
+                headerTitleInput.value = previewHeaderTitle.value;
+                updateBrandingPreview();
+            }
+        });
+        
+        // Initialize preview header title with current branding setting
+        previewHeaderTitle.value = brandingSettings.headerTitle;
+        
+        // Download modal
+        downloadBtn.addEventListener('click', () => {
+            downloadModal.classList.add('show');
+            fileNameInput.focus();
+        });
+        
+        cancelDownloadBtn.addEventListener('click', () => {
+            downloadModal.classList.remove('show');
+        });
+        
+        confirmDownloadBtn.addEventListener('click', () => {
+            const fileName = fileNameInput.value || 'email_template.html';
+            const content = richEditor.innerHTML;
+            const html = generateEmailHTML(content);
+            downloadHTML(html, fileName);
+            downloadModal.classList.remove('show');
+        });
+        
+        // Download HTML
+        function downloadHTML(html, fileName) {
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('HTML downloaded!');
+        }
+        
+        // Resizer
+        resizer.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            document.addEventListener('mousemove', handleResize);
+            document.addEventListener('mouseup', stopResize);
+        });
+        
+        function handleResize(e) {
+            if (!isResizing) return;
+            
+            const container = document.querySelector('.main-content');
+            const rect = container.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const percentage = (mouseX / rect.width) * 100;
+            
+            if (percentage > 20 && percentage < 80) {
+                document.querySelector('.editor-panel').style.flex = `0 0 ${percentage}%`;
+                document.querySelector('.preview-panel').style.flex = `0 0 ${100 - percentage}%`;
+            }
+        }
+        
+        function stopResize() {
+            isResizing = false;
+            document.removeEventListener('mousemove', handleResize);
+            document.removeEventListener('mouseup', stopResize);
+        }
+        
+        // Show toast
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Save template
+        saveBtn.addEventListener('click', () => {
+            templateName.value = '';
+            saveTemplateModal.classList.add('show');
+            templateName.focus();
+        });
+        
+        confirmSaveBtn.addEventListener('click', () => {
+            const name = templateName.value.trim();
+            if (name) {
+                const template = {
+                    name: name,
+                    content: richEditor.innerHTML,
+                    branding: JSON.parse(JSON.stringify(brandingSettings)),
+                    spacing: JSON.parse(JSON.stringify(spacingSettings)),
+                    colors: JSON.parse(JSON.stringify(colorSettings)),
+                    timestamp: new Date().toISOString()
+                };
+                const templates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
+                // Remove template with same name if exists
+                const filtered = templates.filter(t => t.name !== name);
+                filtered.push(template);
+                localStorage.setItem('emailTemplates', JSON.stringify(filtered));
+                saveTemplateModal.classList.remove('show');
+                showToast('Template saved!');
+            }
+        });
+        
+        cancelSaveBtn.addEventListener('click', () => {
+            saveTemplateModal.classList.remove('show');
+        });
+        
+        // Load template
+        loadBtn.addEventListener('click', () => {
+            const templates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
+            templateSelect.innerHTML = '<option value="">Select a template to load...</option>';
+            templates.forEach((template, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = template.name + ' (Saved: ' + new Date(template.timestamp).toLocaleDateString() + ')';
+                templateSelect.appendChild(option);
+            });
+            loadTemplateModal.classList.add('show');
+        });
+        
+        confirmLoadBtn.addEventListener('click', () => {
+            const index = parseInt(templateSelect.value);
+            if (!isNaN(index)) {
+                const templates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
+                const template = templates[index];
+                if (template) {
+                    richEditor.innerHTML = template.content || '';
+                    if (template.branding) brandingSettings = template.branding;
+                    if (template.spacing) spacingSettings = template.spacing;
+                    if (template.colors) colorSettings = template.colors;
+                    undoStack = [richEditor.innerHTML];
+                    redoStack = [];
+                    updatePreview();
+                    showToast('Template loaded!');
+                }
+            }
+            loadTemplateModal.classList.remove('show');
+        });
+        
+        deleteTemplateBtn.addEventListener('click', () => {
+            const index = parseInt(templateSelect.value);
+            if (!isNaN(index) && confirm('Are you sure you want to delete this template?')) {
+                const templates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
+                templates.splice(index, 1);
+                localStorage.setItem('emailTemplates', JSON.stringify(templates));
+                loadBtn.click(); // Refresh the list
+                showToast('Template deleted!');
+            }
+        });
+        
+        cancelLoadBtn.addEventListener('click', () => {
+            loadTemplateModal.classList.remove('show');
+        });
+        
+        // Copy HTML to clipboard
+        copyBtn.addEventListener('click', async () => {
+            const content = richEditor.innerHTML;
+            const html = generateEmailHTML(content);
+            try {
+                await navigator.clipboard.writeText(html);
+                showToast('HTML copied to clipboard!');
+            } catch (err) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = html;
+                textArea.style.position = 'fixed';
+                textArea.style.opacity = '0';
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showToast('HTML copied to clipboard!');
+            }
+        });
+        
+        // Close modals on outside click
+        [downloadModal, linkModal, brandingModal, spacingModal, colorModal, imageModal, saveTemplateModal, loadTemplateModal].forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+        
+        // Close modals on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                downloadModal.classList.remove('show');
+                linkModal.classList.remove('show');
+                brandingModal.classList.remove('show');
+                spacingModal.classList.remove('show');
+                colorModal.classList.remove('show');
+                imageModal.classList.remove('show');
+                saveTemplateModal.classList.remove('show');
+                loadTemplateModal.classList.remove('show');
+            }
+        });
+        
+        // Initialize variable dropdown
+        updateVariableDropdown();
+        
+        // Initialize editor (empty)
+        richEditor.innerHTML = '';
+        saveState(); // Save initial empty state
+        updatePreview();
+    </script>
+</body>
+</html>
